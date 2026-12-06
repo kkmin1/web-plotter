@@ -62,46 +62,8 @@ function safePow(base, exponent) {
 }
 
 function createEvaluator(expression) {
-    if (typeof math !== 'undefined') {
-        try {
-            // For math.js, we need to handle negative bases with fractional exponents
-            // by transforming the expression to use cbrt for cube roots, etc.
-            let transformedExpr = expression;
-
-            // Replace x^(1/3) with cbrt(x) for proper negative handling
-            transformedExpr = transformedExpr.replace(/\(?\s*x\s*\)?\s*\^\s*\(\s*1\s*\/\s*3\s*\)/g, 'cbrt(x)');
-
-            const compiled = math.compile(transformedExpr);
-            compiled.evaluate({ x: 0 });
-            return (x) => {
-                const result = compiled.evaluate({ x });
-                // If result is a complex number with zero imaginary part, return the real part
-                if (typeof result === 'object' && result.re !== undefined && Math.abs(result.im || 0) < 1e-10) {
-                    return result.re;
-                }
-                return result;
-            };
-        } catch (e) { }
-    }
-    try {
-        let jsExpr = expression
-            .replace(/\bsin\b/g, 'Math.sin')
-            .replace(/\bcos\b/g, 'Math.cos')
-            .replace(/\btan\b/g, 'Math.tan')
-            .replace(/\babs\b/g, 'Math.abs')
-            .replace(/\bsqrt\b/g, 'Math.sqrt')
-            .replace(/\blog\b/g, 'Math.log')
-            .replace(/\bpi\b/gi, 'Math.PI')
-            .replace(/\be\b/gi, 'Math.E')
-            .replace(/\^/g, '**');
-
-        // Replace ** with safePow for proper handling of negative bases
-        jsExpr = jsExpr.replace(/([^\s]+)\s*\*\*\s*([^\s]+)/g, 'safePow($1, $2)');
-
-        const f = new Function('x', `return ${jsExpr};`);
-        f(0.1);
-        return f;
-    } catch (e) { return null; }
+    try { return WebPlotter.compile(expression.replace(/\(?\s*x\s*\)?\s*\^\s*\(\s*1\s*\/\s*3\s*\)/g, 'cbrt(x)')); }
+    catch (e) { return null; }
 }
 
 function resizeCanvas() {
@@ -325,5 +287,5 @@ document.querySelectorAll('.btn-clear').forEach(btn => {
         if (input) { input.value = ''; draw(); }
     });
 });
-if (typeof math === 'undefined') showStatus('Ready (Fallback Mode)'); else showStatus('Ready');
+if (typeof math === 'undefined') showStatus('Math.js unavailable'); else showStatus('Ready');
 resizeCanvas();
